@@ -1,0 +1,23 @@
+name: ZIP Deep Audit Tests
+on:
+  push:
+    paths: ["zip_deep_audit.py", "make_test_zip.py", "test_zip_deep_audit.py", ".github/workflows/zip-deep-audit.yml"]
+  pull_request:
+    paths: ["zip_deep_audit.py", "make_test_zip.py", "test_zip_deep_audit.py", ".github/workflows/zip-deep-audit.yml"]
+  workflow_dispatch:
+jobs:
+  unittest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python3 -m unittest test_zip_deep_audit.py -v
+      - run: |
+          python3 make_test_zip.py --out /tmp/test_nested_audit.zip
+          set +e
+          python3 zip_deep_audit.py /tmp/test_nested_audit.zip --scan-gzip-tar --max-depth 5 --json-out /tmp/audit_report.json
+          RC=$?
+          set -e
+          echo "Audit Exit-Code (erwartet 2): $RC"
+          test "$RC" -eq 2
